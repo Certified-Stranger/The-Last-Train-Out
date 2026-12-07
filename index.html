@@ -1,96 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="build" content="2026-12-07.1" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>The Last Train Out — Interactive Animated Short Film</title>
+  <link rel="stylesheet" href="styles.css?v=2026-12-07.1" />
+</head>
+<body>
+  <div id="app-shell">
+    <header id="top-bar">
+      <div class="brand">
+        <span class="status-dot"></span>
+        <span class="film-title">THE LAST TRAIN OUT</span>
+        <span class="build-badge" id="build-label">v2026-12-07.1</span>
+      </div>
+      <div class="controls">
+        <span id="scene-indicator">OPENING</span>
+        <span id="timer-display">00:00 / 03:30</span>
+        <button id="mute-btn" type="button" aria-label="Toggle Sound">Sound: ON</button>
+        <button id="restart-top-btn" type="button" aria-label="Restart Movie">Restart</button>
+      </div>
+    </header>
 
-THE LAST TRAIN OUT — index.html HTML Structure & Build Metadata | Page 1
- 1 | <!DOCTYPE html>
- 2 | <html lang="en">
- 3 | <head>
- 4 | <meta charset="UTF-8" />
- 5 | <meta name="viewport" content="width=device-width, initial-scale=1.0" />
- 6 | <meta name="build" content="2026-12-07.1" />
- 7 | <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
- 8 | <meta http-equiv="Pragma" content="no-cache" />
- 9 | <meta http-equiv="Expires" content="0" />
- 10 | <title>The Last Train Out — Interactive Animated Short Film</title>
- 11 | <link rel="stylesheet" href="styles.css?v=2026-12-07.1" />
- 12 | </head>
- 13 | <body>
- 14 | <div id="app-shell">
- 15 | <header id="top-bar">
- 16 | <div class="brand">
- 17 | <span class="status-dot"></span>
- 18 | <span class="film-title">THE LAST TRAIN OUT</span>
- 19 | <span class="build-badge" id="build-label">v2026-12-07.1</span>
- 20 | </div>
- 21 | <div class="controls">
- 22 | <span id="scene-indicator">OPENING</span>
- 23 | <span id="timer-display">00:00 / 03:30</span>
- 24 | <button id="mute-btn" type="button" aria-label="Toggle Sound">Sound: ON</button>
- 25 | <button id="restart-top-btn" type="button" aria-label="Restart Movie">Restart</button>
- 26 | </div>
- 27 | </header>
- 28 |
- 29 | <main id="stage-container">
- 30 | <canvas id="film-canvas" width="1280" height="720"></canvas>
- 31 |
- 32 | <!-- Subtitle / Dialogue / Narration Box -->
- 33 | <div id="caption-layer" class="hidden" aria-live="polite">
- 34 | <div id="speaker-tag">EVAN (INTERNAL)</div>
- 35 | <p id="caption-text"></p>
- 36 | </div>
- 37 |
- 38 | <!-- Opening Overlay -->
- 39 | <div id="start-overlay" class="overlay active">
- 40 | <div class="overlay-card">
- 41 | <p class="eyebrow">AN INTERACTIVE ANIMATED SHORT FILM</p>
- 42 | <h1>The Last Train Out</h1>
- 43 | <p class="subtitle">
- 44 | Every train on the board leads somewhere someone else picked for you.
- 45 | Guide Evan through a rain-soaked evening at Crestview Elevated Station.
- 46 | </p>
- 47 | <div class="meta-notes">
- 48 | <span>Runtime: ~3 min 30 sec</span>
- 49 | <span>&bull;</span>
- 50 | <span>2 Story Decisions</span>
- 51 | <span>&bull;</span>
- 52 | <span>2 Endings</span>
- 53 | </div>
- 54 | <button id="start-btn" type="button" class="primary-btn">Start Film (With Audio)</butt
- | on>
- 55 | </div>
- 56 | </div>
- 57 |
- 58 | <!-- Decision Overlay -->
- 59 | <div id="choice-overlay" class="overlay hidden" role="dialog" aria-modal="true">
- 60 | <div class="choice-card">
- 61 | <p class="eyebrow" id="choice-label">DECISION POINT</p>
-THE LAST TRAIN OUT — index.html HTML Structure & Build Metadata | Page 2
- 62 | <h2 id="choice-prompt">What does Evan do?</h2>
- 63 | <div class="choice-buttons">
- 64 | <button id="choice-a-btn" type="button" class="choice-btn">Option A</button>
- 65 | <button id="choice-b-btn" type="button" class="choice-btn">Option B</button>
- 66 | </div>
- 67 | </div>
- 68 | </div>
- 69 |
- 70 | <!-- Ending / Credits Overlay -->
- 71 | <div id="credits-overlay" class="overlay hidden">
- 72 | <div class="credits-card">
- 73 | <p class="eyebrow" id="ending-badge">ENDING REACHED</p>
- 74 | <h2 id="ending-title">The Uncharted Line</h2>
- 75 | <p id="ending-summary"></p>
- 76 | <div class="credits-scroll">
- 77 | <p><strong>THE LAST TRAIN OUT</strong></p>
- 78 | <p>Written, Designed &amp; Directed by Student Filmmaker</p>
- 79 | <p>Lead Character Design: Evan</p>
- 80 | <p>Animation Engine: HTML5 Canvas 2D &amp; Web Audio Synthesizer</p>
- 81 | <p>Thank you for watching.</p>
- 82 | </div>
- 83 | <button id="replay-btn" type="button" class="primary-btn">Watch Again &amp; Explore Ot
- | her Path</button>
- 84 | </div>
- 85 | </div>
- 86 | </main>
- 87 | </div>
- 88 |
- 89 | <script src="script.js?v=2026-12-07.1"></script>
- 90 | </body>
- 91 | </html>
+    <main id="stage-container">
+      <canvas id="film-canvas" width="1280" height="720"></canvas>
+
+      <!-- Subtitle / Dialogue / Narration Box -->
+      <div id="caption-layer" class="hidden" aria-live="polite">
+        <div id="speaker-tag">EVAN (INTERNAL)</div>
+        <p id="caption-text"></p>
+      </div>
+
+      <!-- Opening Overlay -->
+      <div id="start-overlay" class="overlay active">
+        <div class="overlay-card">
+          <p class="eyebrow">AN INTERACTIVE ANIMATED SHORT FILM</p>
+          <h1>The Last Train Out</h1>
+          <p class="subtitle">
+            Every train on the board leads somewhere someone else picked for you.
+            Guide Evan through a rain-soaked evening at Crestview Elevated Station.
+          </p>
+          <div class="meta-notes">
+            <span>Runtime: ~3 min 30 sec</span>
+            <span>&bull;</span>
+            <span>2 Story Decisions</span>
+            <span>&bull;</span>
+            <span>2 Endings</span>
+          </div>
+          <button id="start-btn" type="button" class="primary-btn">Start Film (With Audio)</button>
+        </div>
+      </div>
+
+      <!-- Decision Overlay -->
+      <div id="choice-overlay" class="overlay hidden" role="dialog" aria-modal="true">
+        <div class="choice-card">
+          <p class="eyebrow" id="choice-label">DECISION POINT</p>
+          <h2 id="choice-prompt">What does Evan do?</h2>
+          <div class="choice-buttons">
+            <button id="choice-a-btn" type="button" class="choice-btn">Option A</button>
+            <button id="choice-b-btn" type="button" class="choice-btn">Option B</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ending / Credits Overlay -->
+      <div id="credits-overlay" class="overlay hidden">
+        <div class="credits-card">
+          <p class="eyebrow" id="ending-badge">ENDING REACHED</p>
+          <h2 id="ending-title">The Uncharted Line</h2>
+          <p id="ending-summary"></p>
+          <div class="credits-scroll">
+            <p><strong>THE LAST TRAIN OUT</strong></p>
+            <p>Written, Designed &amp; Directed by Student Filmmaker</p>
+            <p>Lead Character Design: Evan</p>
+            <p>Animation Engine: HTML5 Canvas 2D &amp; Web Audio Synthesizer</p>
+            <p>Thank you for watching.</p>
+          </div>
+          <button id="replay-btn" type="button" class="primary-btn">Watch Again &amp; Explore Other Path</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="script.js?v=2026-12-07.1"></script>
+</body>
+</html>

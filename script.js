@@ -1,12 +1,12 @@
 /* The Last Train Out — Interactive Animated Short Film (~3m 30s)
- * Build: 2026-12-07.1
+ * Build: 2026-12-11.1
  * Designed for static GitHub Pages hosting & CTL NL72 Chromebooks.
  */
 
 (function () {
   "use strict";
 
-  const CURRENT_BUILD = document.querySelector('meta[name="build"]')?.content || "2026-12-07.1";
+  const CURRENT_BUILD = document.querySelector('meta[name="build"]')?.content || "2026-12-11.1";
   const RELOAD_GUARD_KEY = "last_train_reload_guard";
 
   // Check published HTML for a newer build version without creating reload loops
@@ -34,18 +34,16 @@
         return true;
       }
     } catch (err) {
-      // Fail silently on offline/restricted school networks so playback never breaks
       console.warn(`Build check skipped (${context}):`, err);
     }
     return false;
   }
 
-  // Run build check on initial load
   window.addEventListener("load", () => {
     checkForNewBuild("page-load");
   });
 
-  // Procedural Web Audio Engine (Zero external MP3 dependencies -> no CORS or Chromebook filter blocks)
+  // Procedural Web Audio Engine (Zero external MP3 dependencies -> works offline & on Chromebooks)
   class SoundEngine {
     constructor() {
       this.ctx = null;
@@ -65,7 +63,6 @@
       if (!AudioCtx) return;
       this.ctx = new AudioCtx();
 
-      // Continuous rain noise generator
       const bufferSize = this.ctx.sampleRate * 2;
       const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
       const output = noiseBuffer.getChannelData(0);
@@ -90,10 +87,9 @@
       this.rainGain.connect(this.ctx.destination);
       this.rainNode.start();
 
-      // Warm ambient pad drone
       this.droneOsc = this.ctx.createOscillator();
       this.droneOsc.type = "sine";
-      this.droneOsc.frequency.value = 110; // A2
+      this.droneOsc.frequency.value = 110;
       this.droneGain = this.ctx.createGain();
       this.droneGain.gain.value = 0.025;
       this.droneOsc.connect(this.droneGain);
@@ -169,6 +165,9 @@
   const captionText = document.getElementById("caption-text");
   const sceneIndicator = document.getElementById("scene-indicator");
   const timerDisplay = document.getElementById("timer-display");
+  const timelineFill = document.getElementById("timeline-fill");
+  const statusMessage = document.getElementById("status-message");
+  const playPauseBtn = document.getElementById("play-pause-btn");
   const muteBtn = document.getElementById("mute-btn");
   const startBtn = document.getElementById("start-btn");
   const restartTopBtn = document.getElementById("restart-top-btn");
@@ -180,23 +179,22 @@
   const endingBadge = document.getElementById("ending-badge");
   const endingTitle = document.getElementById("ending-title");
   const endingSummary = document.getElementById("ending-summary");
+  const chapterPills = Array.from(document.querySelectorAll("#chapter-pills .pill"));
+  const guideDrawer = document.getElementById("guide-drawer");
+  const guideToggleBtn = document.getElementById("guide-toggle-btn");
+  const closeGuideBtn = document.getElementById("close-guide-btn");
 
-  // Story Timeline (~210 seconds total active animation = 3 minutes 30 seconds)
-  // Scene 1: 0s - 45s   (Opening Title & The Platform)
-  // Scene 2: 45s - 90s  (The Expected Train Arrives -> Decision 1 at 90s)
-  // Scene 3: 90s - 140s (Branching Path: Inside Express Train vs. Closed Track 2)
-  // Scene 4: 140s - 175s (The Signal Switch & Phone Messages -> Decision 2 at 175s)
-  // Scene 5: 175s - 210s (Ending A: Dawn Over the Bridge vs. Ending B: Rain-Washed Street)
-  const TOTAL_DURATION = 210;
+  const TOTAL_DURATION = 210; // 3 minutes 30 seconds active animation
 
   const state = {
     playing: false,
+    userPaused: false,
     pausedForChoice: false,
     finished: false,
     elapsed: 0,
     lastFrameTime: 0,
-    choice1: null, // "board" | "stay"
-    choice2: null, // "uncharted" | "home"
+    choice1: null,
+    choice2: null,
     decision1Triggered: false,
     decision2Triggered: false,
     hornPlayed: false,
@@ -206,12 +204,6 @@
       y: Math.random() * 720,
       len: 12 + Math.random() * 16,
       speed: 520 + Math.random() * 340
-    })),
-    dustMotes: Array.from({ length: 35 }, () => ({
-      x: Math.random() * 1280,
-      y: Math.random() * 720,
-      r: 1.5 + Math.random() * 2.2,
-      drift: (Math.random() - 0.5) * 18
     }))
   };
 
@@ -222,19 +214,33 @@
     return `${mins}:${rem}`;
   }
 
+  function updateChapterHUD(t) {
+    let activeIdx = 0;
+    if (t >= 175) activeIdx = 4;
+    else if (t >= 140) activeIdx = 3;
+    else if (t >= 90) activeIdx = 2;
+    else if (t >= 45) activeIdx = 1;
+
+    chapterPills.forEach((pill, idx) => {
+      pill.classList.toggle("active", idx === activeIdx);
+      pill.classList.toggle("done", idx < activeIdx);
+    });
+
+    const pct = Math.min(100, (t / TOTAL_DURATION) * 100);
+    timelineFill.style.width = `${pct.toFixed(2)}%`;
+    timerDisplay.textContent = `${formatTime(t)} / 03:30`;
+  }
+
   function getScriptLine(t) {
-    // Scene 1 (0 - 45s)
     if (t < 7) return { speaker: "TITLE SEQUENCE", text: "Crestview Elevated Station — 6:42 PM." };
     if (t < 19) return { speaker: "EVAN (NARRATION)", text: "Every night this week, the departure board has looked the same. Pick a track. Pick a major. Pick a ten-year plan before Friday." };
     if (t < 32) return { speaker: "EVAN (NARRATION)", text: "At dinner, every question from Mom and Dad sounds like an exam I already failed." };
     if (t < 45) return { speaker: "EVAN (NARRATION)", text: "I keep holding this folded schedule like it belongs to someone else." };
 
-    // Scene 2 (45 - 90s)
     if (t < 58) return { speaker: "STATION PA", text: "Now arriving on Track 1: The Downtown Express. All passengers with pre-assigned passes, please step forward." };
     if (t < 73) return { speaker: "EVAN (NARRATION)", text: "Track 1 is bright, crowded, and predictable. Everyone expects me to step right through those doors." };
     if (t < 90) return { speaker: "EVAN (NARRATION)", text: "Across the platform, Track 2 is cordoned off under a single amber lamp. No timetable. No guarantees." };
 
-    // Scene 3 (90 - 140s)
     if (t < 140) {
       if (state.choice1 === "board") {
         if (t < 107) return { speaker: "EVAN (NARRATION)", text: "I stepped onto the express train. The doors sealed shut behind me before I could second-guess it." };
@@ -247,11 +253,9 @@
       }
     }
 
-    // Scene 4 (140 - 175s)
     if (t < 156) return { speaker: "PHONE NOTIFICATION", text: "Mom: 'Did you catch the express? Dad and I want to go over your applications tonight.'" };
     if (t < 175) return { speaker: "EVAN (NARRATION)", text: "The rain is slowing down. For the first time tonight, the choice in front of me is actually mine." };
 
-    // Scene 5 (175 - 210s)
     if (state.choice2 === "uncharted") {
       if (t < 192) return { speaker: "EVAN (NARRATION)", text: "I pulled the switch lever. The rails locked into place with a heavy, unmistakable click." };
       return { speaker: "EVAN (NARRATION)", text: "I don't have every mile mapped out yet—and crossing the bridge toward dawn, I realize that's okay." };
@@ -261,9 +265,6 @@
     }
   }
 
-  // Draw Evan with consistent recognizable features across every shot:
-  // Dark olive-gray hooded jacket open over faded navy crewneck, dark jeans,
-  // worn white/gray sneakers, tousled dark hair, canvas messenger bag + reflective tag.
   function drawEvan(x, y, scale, pose = {}) {
     ctx.save();
     ctx.translate(x, y);
@@ -274,20 +275,17 @@
     const headTilt = pose.headTilt || 0;
     const armOut = pose.armOut || 0;
 
-    // Ground shadow
     ctx.fillStyle = "rgba(0, 0, 0, 0.36)";
     ctx.beginPath();
     ctx.ellipse(0, 128, 34, 8, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Legs (dark jeans)
     ctx.fillStyle = "#1d2738";
     ctx.beginPath();
     ctx.roundRect(-18, 52, 15, 68, 5);
     ctx.roundRect(3, 52, 15, 68, 5);
     ctx.fill();
 
-    // Worn white/gray sneakers
     ctx.fillStyle = "#cfd6df";
     ctx.beginPath();
     ctx.roundRect(-21, 116, 20, 11, 4);
@@ -297,30 +295,25 @@
     ctx.fillRect(-21, 124, 20, 3);
     ctx.fillRect(2, 124, 20, 3);
 
-    // Messenger bag strap across chest
     ctx.save();
     ctx.translate(0, breathe * 0.5);
 
-    // Torso: faded navy crewneck sweatshirt underneath
     ctx.fillStyle = "#263954";
     ctx.beginPath();
     ctx.roundRect(-22, -16, 44, 72, 10);
     ctx.fill();
 
-    // Dark olive-gray open hooded jacket (left & right panels)
     ctx.fillStyle = "#485449";
     ctx.beginPath();
     ctx.roundRect(-27, -18, 19, 76, 8);
     ctx.roundRect(8, -18, 19, 76, 8);
     ctx.fill();
 
-    // Jacket hood draped behind collar
     ctx.fillStyle = "#3a453b";
     ctx.beginPath();
     ctx.ellipse(0, -18, 24, 10, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Crossbody messenger bag strap + bag hip + reflective keychain tag
     ctx.strokeStyle = "#6c5844";
     ctx.lineWidth = 6;
     ctx.beginPath();
@@ -333,13 +326,11 @@
     ctx.roundRect(14, 34, 24, 28, 5);
     ctx.fill();
 
-    // Signature reflective keychain tag
     ctx.fillStyle = "#f3a847";
     ctx.beginPath();
     ctx.roundRect(33, 44, 6, 12, 2);
     ctx.fill();
 
-    // Arms (hands tucked in jacket pockets unless reaching)
     ctx.fillStyle = "#485449";
     ctx.beginPath();
     ctx.roundRect(-31, -10, 11, 52, 6);
@@ -361,7 +352,6 @@
       ctx.fill();
     }
 
-    // Neck & Head
     ctx.save();
     ctx.translate(0, -24 + breathe * 0.4);
     ctx.rotate(headTilt);
@@ -369,13 +359,11 @@
     ctx.fillStyle = "#d9b196";
     ctx.fillRect(-6, -4, 12, 12);
 
-    // Face shape (grounded natural proportions)
     ctx.fillStyle = "#e3bea4";
     ctx.beginPath();
     ctx.ellipse(0, -22, 17, 21, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Tousled dark hair damp from rain
     ctx.fillStyle = "#1b1e26";
     ctx.beginPath();
     ctx.arc(0, -26, 18.5, Math.PI * 0.95, Math.PI * 2.08);
@@ -385,7 +373,6 @@
     ctx.closePath();
     ctx.fill();
 
-    // Expressive eyes & brow
     const lookX = pose.lookX || 2;
     ctx.fillStyle = "#1f242d";
     if (blink) {
@@ -398,7 +385,6 @@
       ctx.fill();
     }
 
-    // Slightly furrowed or steady brow
     ctx.strokeStyle = "#1b1e26";
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -427,7 +413,6 @@
   }
 
   function drawStationBackdrop(warmDawn = 0) {
-    // Dusk-to-dawn sky gradient
     const sky = ctx.createLinearGradient(0, 0, 0, 520);
     if (warmDawn > 0) {
       sky.addColorStop(0, "#1d2d4e");
@@ -441,7 +426,6 @@
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, 1280, 720);
 
-    // Distant city skyline silhouettes with lit windows
     ctx.fillStyle = "#0e1726";
     const buildings = [
       [40, 290, 95, 230], [150, 240, 110, 280], [280, 310, 85, 210],
@@ -458,17 +442,14 @@
       ctx.fillStyle = "#0e1726";
     });
 
-    // Elevated concrete platform & wet reflection sheen
     ctx.fillStyle = "#1c2534";
     ctx.fillRect(0, 500, 1280, 220);
     ctx.fillStyle = "#293549";
     ctx.fillRect(0, 500, 1280, 14);
 
-    // Yellow safety tactile edge
     ctx.fillStyle = "#c98b2c";
     ctx.fillRect(0, 514, 1280, 6);
 
-    // Station canopy pillars & warm overhead lamps
     [220, 640, 1060].forEach((px) => {
       ctx.fillStyle = "#121924";
       ctx.fillRect(px - 10, 120, 20, 385);
@@ -485,7 +466,6 @@
       ctx.fillRect(px - 24, 156, 48, 8);
     });
 
-    // Canopy roof
     ctx.fillStyle = "#0d131d";
     ctx.fillRect(0, 95, 1280, 34);
   }
@@ -493,12 +473,9 @@
   function renderFrame() {
     const t = state.elapsed;
     ctx.clearRect(0, 0, 1280, 720);
-
-    // Camera movement (smooth zoom & pan per scene)
     ctx.save();
 
     if (t < 45) {
-      // SCENE 1: Opening Title & Slow Camera Pan/Zoom onto Evan
       sceneIndicator.textContent = "SCENE 1 • THE PLATFORM";
       const p = t / 45;
       const zoom = 1 + p * 0.14;
@@ -509,7 +486,6 @@
 
       drawStationBackdrop(0);
 
-      // Departure board
       ctx.fillStyle = "#0a0f18";
       ctx.fillRect(470, 185, 340, 78);
       ctx.strokeStyle = "#3c4d69";
@@ -537,7 +513,6 @@
         ctx.textAlign = "left";
       }
     } else if (t < 90) {
-      // SCENE 2: Expected Train Arrives on Track 1
       sceneIndicator.textContent = "SCENE 2 • TRACK 1 ARRIVAL";
       const localT = t - 45;
       const zoom = 1.08 + Math.sin(localT * 0.05) * 0.04;
@@ -547,7 +522,6 @@
 
       drawStationBackdrop(0);
 
-      // Express Train sliding in from left and stopping
       const trainX = localT < 14 ? -950 + (localT / 14) * 1020 : 70;
       ctx.fillStyle = "#d5dfec";
       ctx.beginPath();
@@ -556,7 +530,6 @@
       ctx.fillStyle = "#2d5ea8";
       ctx.fillRect(trainX, 395, 860, 26);
 
-      // Glowing train windows & headlight
       ctx.fillStyle = "#fff1c9";
       for (let wx = trainX + 45; wx < trainX + 800; wx += 115) {
         ctx.beginPath();
@@ -574,7 +547,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Track 2 Barrier on right
       ctx.fillStyle = "#b5493a";
       ctx.fillRect(1020, 445, 160, 14);
       ctx.fillStyle = "#d9e1ec";
@@ -584,24 +556,20 @@
       drawEvan(955, 418, 1.16, { lookX: localT > 28 ? 4 : -4 });
       drawRain(0.95);
     } else if (t < 140) {
-      // SCENE 3: Branching Animation based on Choice 1
       const localT = t - 90;
       if (state.choice1 === "board") {
         sceneIndicator.textContent = "SCENE 3 • INSIDE THE EXPRESS";
         const shake = Math.sin(localT * 18) * 1.4;
         ctx.translate(0, shake);
 
-        // Train interior framing Evan + passing city lights outside window
         ctx.fillStyle = "#1b2434";
         ctx.fillRect(0, 0, 1280, 720);
 
-        // Large panoramic train window
         ctx.fillStyle = "#0c1422";
         ctx.beginPath();
         ctx.roundRect(140, 95, 1000, 410, 18);
         ctx.fill();
 
-        // Moving exterior streetlights
         for (let i = 0; i < 8; i++) {
           const lx = 1140 - (((localT * 380 + i * 165) % 1060));
           if (lx > 150 && lx < 1120) {
@@ -620,7 +588,6 @@
         ctx.translate(panX, 0);
         drawStationBackdrop(0);
 
-        // Signal box & maintenance railcar on Track 2
         ctx.fillStyle = "#364559";
         ctx.fillRect(880, 360, 56, 140);
         ctx.fillStyle = "#f3a847";
@@ -628,7 +595,6 @@
         ctx.arc(908, 382, 8, 0, Math.PI * 2);
         ctx.fill();
 
-        // Compact maintenance railcar waiting
         ctx.fillStyle = "#4c6278";
         ctx.beginPath();
         ctx.roundRect(980, 325, 290, 175, 12);
@@ -641,7 +607,6 @@
         drawRain(0.75);
       }
     } else if (t < 175) {
-      // SCENE 4: Close-up Tension & Signal Lever (Decision 2)
       sceneIndicator.textContent = "SCENE 4 • THE SIGNAL SWITCH";
       const localT = t - 140;
       const zoom = 1.24 + (localT / 35) * 0.14;
@@ -651,7 +616,6 @@
 
       drawStationBackdrop(0.15);
 
-      // Signal switch stand
       ctx.fillStyle = "#2b3748";
       ctx.fillRect(790, 390, 26, 115);
       ctx.strokeStyle = "#f3a847";
@@ -664,13 +628,11 @@
       drawEvan(690, 418, 1.25, { armOut: localT > 20 ? 0.6 : 0, lookX: 4 });
       drawRain(0.35);
     } else {
-      // SCENE 5: Two Distinct Endings (175s - 210s)
       const localT = t - 175;
       if (state.choice2 === "uncharted") {
         sceneIndicator.textContent = "ENDING A • THE UNCHARTED LINE";
         drawStationBackdrop(Math.min(1, localT / 20));
 
-        // Bridge girders & railcar gliding toward dawn horizon
         const glideX = 320 + localT * 11;
         ctx.fillStyle = "#4c6278";
         ctx.beginPath();
@@ -684,7 +646,6 @@
         sceneIndicator.textContent = "ENDING B • THE WALK HOME";
         drawStationBackdrop(0.45);
 
-        // Illuminated station stairs leading down into calm city street
         ctx.fillStyle = "#28354a";
         for (let s = 0; s < 7; s++) {
           ctx.fillRect(740 + s * 28, 500 + s * 24, 240, 24);
@@ -704,6 +665,7 @@
   function triggerDecision1() {
     state.pausedForChoice = true;
     state.decision1Triggered = true;
+    statusMessage.textContent = "Paused — Waiting for Decision 1";
     sound.playChime(440, 0.7);
     choiceLabel.textContent = "DECISION 1 OF 2";
     choicePrompt.textContent = "The Track 1 express doors are open. What does Evan do?";
@@ -715,6 +677,7 @@
   function triggerDecision2() {
     state.pausedForChoice = true;
     state.decision2Triggered = true;
+    statusMessage.textContent = "Paused — Waiting for Decision 2";
     sound.playChime(523.25, 0.7);
     choiceLabel.textContent = "DECISION 2 OF 2";
     choicePrompt.textContent = "Evan's phone buzzes from home while the alternate track switch waits.";
@@ -726,6 +689,8 @@
   function finishMovie() {
     state.playing = false;
     state.finished = true;
+    playPauseBtn.disabled = true;
+    statusMessage.textContent = "Finished — Credits";
     captionLayer.classList.add("hidden");
     sound.playChime(659.25, 1.1);
 
@@ -750,10 +715,9 @@
     const dt = Math.min(0.1, (timestamp - state.lastFrameTime) / 1000);
     state.lastFrameTime = timestamp;
 
-    if (!state.pausedForChoice) {
+    if (!state.pausedForChoice && !state.userPaused) {
       state.elapsed += dt;
 
-      // Update raindrops
       for (let i = 0; i < state.raindrops.length; i++) {
         const d = state.raindrops[i];
         d.y += d.speed * dt;
@@ -764,7 +728,6 @@
         }
       }
 
-      // Timed SFX cues
       if (state.elapsed >= 46 && !state.hornPlayed) {
         state.hornPlayed = true;
         sound.playTrainHorn();
@@ -774,23 +737,20 @@
         sound.playChime(784, 0.25, 0.05);
       }
 
-      // Trigger Decision 1 at 90s
       if (state.elapsed >= 90 && !state.decision1Triggered) {
         state.elapsed = 90;
         triggerDecision1();
       }
 
-      // Trigger Decision 2 at 175s
       if (state.elapsed >= 175 && !state.decision2Triggered) {
         state.elapsed = 175;
         triggerDecision2();
       }
 
-      // Update captions & timer
       const line = getScriptLine(state.elapsed);
       speakerTag.textContent = line.speaker;
       captionText.textContent = line.text;
-      timerDisplay.textContent = `${formatTime(state.elapsed)} / 03:30`;
+      updateChapterHUD(state.elapsed);
 
       if (state.elapsed >= TOTAL_DURATION) {
         renderFrame();
@@ -812,6 +772,7 @@
 
     state.elapsed = 0;
     state.lastFrameTime = 0;
+    state.userPaused = false;
     state.pausedForChoice = false;
     state.finished = false;
     state.choice1 = null;
@@ -822,18 +783,40 @@
     state.phoneBuzzed = false;
     state.playing = true;
 
+    playPauseBtn.disabled = false;
+    playPauseBtn.textContent = "Pause";
+    statusMessage.textContent = "Playing";
+
     startOverlay.classList.add("hidden");
     choiceOverlay.classList.add("hidden");
     creditsOverlay.classList.add("hidden");
     captionLayer.classList.remove("hidden");
+    updateChapterHUD(0);
 
     requestAnimationFrame(loop);
   }
 
-  // Event Listeners
+  function toggleUserPause() {
+    if (!state.playing || state.pausedForChoice || state.finished) return;
+    state.userPaused = !state.userPaused;
+    state.lastFrameTime = 0;
+    playPauseBtn.textContent = state.userPaused ? "Resume" : "Pause";
+    statusMessage.textContent = state.userPaused ? "Paused" : "Playing";
+  }
+
+  // UI Event Listeners
   startBtn.addEventListener("click", () => startOrRestartMovie(false));
   restartTopBtn.addEventListener("click", () => startOrRestartMovie(true));
   replayBtn.addEventListener("click", () => startOrRestartMovie(true));
+  playPauseBtn.addEventListener("click", toggleUserPause);
+
+  guideToggleBtn.addEventListener("click", () => {
+    guideDrawer.classList.toggle("collapsed");
+  });
+
+  closeGuideBtn.addEventListener("click", () => {
+    guideDrawer.classList.add("collapsed");
+  });
 
   choiceABtn.addEventListener("click", () => {
     sound.playChime(587.33, 0.4);
@@ -847,6 +830,7 @@
     choiceOverlay.classList.add("hidden");
     state.pausedForChoice = false;
     state.lastFrameTime = 0;
+    statusMessage.textContent = "Playing";
   });
 
   choiceBBtn.addEventListener("click", () => {
@@ -861,6 +845,7 @@
     choiceOverlay.classList.add("hidden");
     state.pausedForChoice = false;
     state.lastFrameTime = 0;
+    statusMessage.textContent = "Playing";
   });
 
   muteBtn.addEventListener("click", () => {
@@ -869,6 +854,16 @@
     muteBtn.textContent = muted ? "Sound: OFF" : "Sound: ON";
   });
 
-  // Render initial preview frame behind title overlay
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "Space") {
+      e.preventDefault();
+      toggleUserPause();
+    } else if (e.key === "m" || e.key === "M") {
+      sound.init();
+      const muted = sound.toggleMute();
+      muteBtn.textContent = muted ? "Sound: OFF" : "Sound: ON";
+    }
+  });
+
   renderFrame();
 })();

@@ -3,89 +3,160 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="build" content="2026-12-07.1" />
+  <meta name="build" content="2026-12-11.1" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <title>The Last Train Out — Interactive Animated Short Film</title>
-  <link rel="stylesheet" href="styles.css?v=2026-12-07.1" />
+  <link rel="stylesheet" href="styles.css?v=2026-12-11.1" />
 </head>
 <body>
-  <div id="app-shell">
-    <header id="top-bar">
-      <div class="brand">
-        <span class="status-dot"></span>
-        <span class="film-title">THE LAST TRAIN OUT</span>
-        <span class="build-badge" id="build-label">v2026-12-07.1</span>
+  <div id="theater-shell">
+    <!-- Top Cinema Header -->
+    <header id="theater-header">
+      <div class="header-left">
+        <span class="rec-dot" aria-hidden="true"></span>
+        <span class="brand-title">THE LAST TRAIN OUT</span>
+        <span class="build-pill" id="build-label">v2026-12-11.1</span>
       </div>
-      <div class="controls">
-        <span id="scene-indicator">OPENING</span>
-        <span id="timer-display">00:00 / 03:30</span>
-        <button id="mute-btn" type="button" aria-label="Toggle Sound">Sound: ON</button>
-        <button id="restart-top-btn" type="button" aria-label="Restart Movie">Restart</button>
+      <div class="header-center">
+        <div class="chapter-pills" id="chapter-pills" aria-label="Story Chapters">
+          <span class="pill active" data-step="0">1. Platform</span>
+          <span class="pill" data-step="1">2. Track 1</span>
+          <span class="pill" data-step="2">3. Diverge</span>
+          <span class="pill" data-step="3">4. Signal</span>
+          <span class="pill" data-step="4">5. Ending</span>
+        </div>
+      </div>
+      <div class="header-right">
+        <button id="guide-toggle-btn" type="button" class="icon-btn" title="Story Guide">Guide</button>
+        <button id="mute-btn" type="button" class="icon-btn" aria-label="Toggle Sound">Sound: ON</button>
+        <button id="restart-top-btn" type="button" class="icon-btn" aria-label="Restart Movie">Restart</button>
       </div>
     </header>
 
-    <main id="stage-container">
-      <canvas id="film-canvas" width="1280" height="720"></canvas>
+    <!-- Main Theater Viewport -->
+    <div id="theater-main">
+      <main id="viewport-frame">
+        <div id="screen-bezel">
+          <canvas id="film-canvas" width="1280" height="720"></canvas>
 
-      <!-- Subtitle / Dialogue / Narration Box -->
-      <div id="caption-layer" class="hidden" aria-live="polite">
-        <div id="speaker-tag">EVAN (INTERNAL)</div>
-        <p id="caption-text"></p>
-      </div>
-
-      <!-- Opening Overlay -->
-      <div id="start-overlay" class="overlay active">
-        <div class="overlay-card">
-          <p class="eyebrow">AN INTERACTIVE ANIMATED SHORT FILM</p>
-          <h1>The Last Train Out</h1>
-          <p class="subtitle">
-            Every train on the board leads somewhere someone else picked for you.
-            Guide Evan through a rain-soaked evening at Crestview Elevated Station.
-          </p>
-          <div class="meta-notes">
-            <span>Runtime: ~3 min 30 sec</span>
-            <span>&bull;</span>
-            <span>2 Story Decisions</span>
-            <span>&bull;</span>
-            <span>2 Endings</span>
+          <!-- Floating Scene Badge inside Cinema Screen -->
+          <div id="scene-hud">
+            <span id="scene-indicator">SCENE 1 &bull; THE PLATFORM</span>
           </div>
-          <button id="start-btn" type="button" class="primary-btn">Start Film (With Audio)</button>
-        </div>
-      </div>
 
-      <!-- Decision Overlay -->
-      <div id="choice-overlay" class="overlay hidden" role="dialog" aria-modal="true">
-        <div class="choice-card">
-          <p class="eyebrow" id="choice-label">DECISION POINT</p>
-          <h2 id="choice-prompt">What does Evan do?</h2>
-          <div class="choice-buttons">
-            <button id="choice-a-btn" type="button" class="choice-btn">Option A</button>
-            <button id="choice-b-btn" type="button" class="choice-btn">Option B</button>
+          <!-- Cinematic Dialogue / Narration Caption Box -->
+          <div id="caption-layer" class="hidden" aria-live="polite">
+            <div id="speaker-tag">EVAN (NARRATION)</div>
+            <p id="caption-text"></p>
+          </div>
+
+          <!-- Opening Title Screen Overlay -->
+          <div id="start-overlay" class="overlay active">
+            <div class="modal-card">
+              <p class="eyebrow">AN INTERACTIVE ANIMATED SHORT FILM</p>
+              <h1>The Last Train Out</h1>
+              <p class="subtitle">
+                Every train on the board leads somewhere someone else picked for you.
+                Guide Evan through a rain-soaked evening at Crestview Elevated Station.
+              </p>
+              <div class="spec-grid">
+                <div class="spec-item">
+                  <strong>~3:30</strong>
+                  <span>Runtime</span>
+                </div>
+                <div class="spec-item">
+                  <strong>2 Choices</strong>
+                  <span>Affect Story</span>
+                </div>
+                <div class="spec-item">
+                  <strong>2 Endings</strong>
+                  <span>Replayable</span>
+                </div>
+              </div>
+              <button id="start-btn" type="button" class="primary-btn">Play Interactive Film</button>
+            </div>
+          </div>
+
+          <!-- Interactive Decision Overlay -->
+          <div id="choice-overlay" class="overlay hidden" role="dialog" aria-modal="true">
+            <div class="modal-card choice-modal">
+              <p class="eyebrow" id="choice-label">DECISION 1 OF 2</p>
+              <h2 id="choice-prompt">What does Evan do?</h2>
+              <p class="choice-hint">Your choice shapes the next scene and which ending you reach.</p>
+              <div class="choice-buttons">
+                <button id="choice-a-btn" type="button" class="choice-btn">Option A</button>
+                <button id="choice-b-btn" type="button" class="choice-btn">Option B</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Ending & Credits Overlay -->
+          <div id="credits-overlay" class="overlay hidden">
+            <div class="modal-card credits-modal">
+              <p class="eyebrow" id="ending-badge">ENDING REACHED</p>
+              <h2 id="ending-title">The Uncharted Line</h2>
+              <p id="ending-summary"></p>
+              <div class="credits-box">
+                <p class="credits-heading">THE LAST TRAIN OUT</p>
+                <p>Written, Designed &amp; Directed by Student Filmmaker</p>
+                <p>Lead Character Design: Evan</p>
+                <p>Animation &amp; Audio: HTML5 Canvas 2D &amp; Web Audio Engine</p>
+                <p class="credits-thanks">Thank you for watching.</p>
+              </div>
+              <button id="replay-btn" type="button" class="primary-btn">Restart &amp; Try Other Path</button>
+            </div>
           </div>
         </div>
-      </div>
 
-      <!-- Ending / Credits Overlay -->
-      <div id="credits-overlay" class="overlay hidden">
-        <div class="credits-card">
-          <p class="eyebrow" id="ending-badge">ENDING REACHED</p>
-          <h2 id="ending-title">The Uncharted Line</h2>
-          <p id="ending-summary"></p>
-          <div class="credits-scroll">
-            <p><strong>THE LAST TRAIN OUT</strong></p>
-            <p>Written, Designed &amp; Directed by Student Filmmaker</p>
-            <p>Lead Character Design: Evan</p>
-            <p>Animation Engine: HTML5 Canvas 2D &amp; Web Audio Synthesizer</p>
-            <p>Thank you for watching.</p>
+        <!-- Bottom Player Timeline & Status Bar -->
+        <footer id="player-dock">
+          <button id="play-pause-btn" type="button" class="dock-btn" disabled>Pause</button>
+          <div class="timeline-wrap">
+            <div class="timeline-track">
+              <div id="timeline-fill"></div>
+              <div class="decision-marker" style="left: 42.85%;" title="Decision 1 (01:30)"></div>
+              <div class="decision-marker" style="left: 83.33%;" title="Decision 2 (02:55)"></div>
+            </div>
+            <div class="timeline-labels">
+              <span id="status-message">Ready to play</span>
+              <span id="timer-display">00:00 / 03:30</span>
+            </div>
           </div>
-          <button id="replay-btn" type="button" class="primary-btn">Watch Again &amp; Explore Other Path</button>
+        </footer>
+      </main>
+
+      <!-- Collapsible Director's Guide Drawer -->
+      <aside id="guide-drawer" class="collapsed" aria-label="Story & Controls Guide">
+        <div class="drawer-header">
+          <h3>Story &amp; Controls</h3>
+          <button id="close-guide-btn" type="button" class="close-btn" aria-label="Close Guide">&times;</button>
         </div>
-      </div>
-    </main>
+        <div class="drawer-body">
+          <div class="guide-section">
+            <h4>How It Works</h4>
+            <p>Watch the continuous animation unfold. At two key moments, playback pauses so you can decide Evan's next step.</p>
+          </div>
+          <div class="guide-section">
+            <h4>Timeline Markers</h4>
+            <ul>
+              <li><strong>00:00 – 01:30:</strong> Introduction &amp; Track 1 Arrival</li>
+              <li><strong>01:30:</strong> <em>Decision 1</em> (Board vs. Stay)</li>
+              <li><strong>01:30 – 02:55:</strong> Branching Scene &amp; Signal Switch</li>
+              <li><strong>02:55:</strong> <em>Decision 2</em> (Uncharted Line vs. Go Home)</li>
+              <li><strong>02:55 – 03:30:</strong> Final Ending &amp; Credits</li>
+            </ul>
+          </div>
+          <div class="guide-section">
+            <h4>Keyboard Shortcuts</h4>
+            <p><kbd>Space</kbd> Pause / Resume &bull; <kbd>M</kbd> Mute Audio</p>
+          </div>
+        </div>
+      </aside>
+    </div>
   </div>
 
-  <script src="script.js?v=2026-12-07.1"></script>
+  <script src="script.js?v=2026-12-11.1"></script>
 </body>
 </html>
